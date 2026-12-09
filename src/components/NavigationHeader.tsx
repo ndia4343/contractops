@@ -17,6 +17,7 @@ import {
   Layers,
   Sparkles,
   LogOut,
+  LogIn,
 } from "lucide-react";
 
 export interface NavigationHeaderProps {
@@ -30,7 +31,17 @@ export interface NavigationHeaderProps {
   authSession: {
     isAuthenticated: boolean;
     isDemoAuth: boolean;
+    isLoading?: boolean;
+    user?: {
+      user_id: string;
+      org_id: string;
+      role: UserRole;
+      name?: string;
+      email: string;
+    } | null;
   };
+  canSwitchDemoRoles?: boolean;
+  isSwitchingRole?: boolean;
   onUploadClick: () => void;
   onOpenExportModal: () => void;
   onOpenHistoryDrawer: () => void;
@@ -50,6 +61,8 @@ export function NavigationHeader({
   currency,
   onCurrencyChange,
   authSession,
+  canSwitchDemoRoles = false,
+  isSwitchingRole = false,
   onUploadClick,
   onOpenExportModal,
   onOpenHistoryDrawer,
@@ -156,49 +169,91 @@ export function NavigationHeader({
 
         {/* Right: Controls & RBAC Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Server-Side Session / Demo Auth Badge (Large screens only) */}
+          {/* Server-Side Session Badge (Large screens only) */}
           <div className="hidden 2xl:flex items-center">
-            {authSession.isAuthenticated && authSession.isDemoAuth ? (
+            {authSession.isLoading ? (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#282A2D] border border-[#3A3D40] text-[#A09D98] text-xs font-mono">
+                <span className="w-1.5 h-1.5 rounded-full bg-stone-500 animate-pulse" />
+                <span className="text-[10px] uppercase font-semibold">Checking Session</span>
+              </div>
+            ) : authSession.isAuthenticated && authSession.isDemoAuth ? (
               <div
                 className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-950/80 border border-amber-500/70 text-amber-300 text-xs font-mono font-bold shadow-sm"
-                title="Server-signed HMAC session active via secure cookie."
+                title="Local development demo role session active via signed cookie."
               >
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                <span>RBAC SESSION ACTIVE</span>
+                <span>DEMO SESSION</span>
+              </div>
+            ) : authSession.isAuthenticated ? (
+              <div
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-950/70 border border-emerald-500/60 text-emerald-300 text-xs font-mono font-bold shadow-sm"
+                title={`Signed in as ${authSession.user?.email || "verified user"}`}
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span>SESSION ACTIVE</span>
               </div>
             ) : (
-              <div
-                className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#282A2D] border border-[#3A3D40] text-[#A09D98] text-xs font-mono"
-                title="Production IdP / SSO authentication required."
+              <a
+                href="/login"
+                className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#282A2D] border border-[#3A3D40] hover:border-[#DFB13B] text-[#F7F5F2] text-xs font-mono transition-colors"
+                title="Sign in to access workspace actions"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-stone-500" />
-                <span className="text-[10px] uppercase font-semibold">IdP Required</span>
-              </div>
+                <LogIn className="w-3 h-3 text-[#DFB13B]" />
+                <span className="text-[10px] uppercase font-semibold">Sign In</span>
+              </a>
             )}
           </div>
 
-          {/* Active Role Selector Pill */}
-          <div className="hidden sm:flex items-center gap-1.5 bg-[#282A2D] border border-[#3A3D40] rounded-md px-2 py-1 text-xs">
-            <span className="text-[10px] font-mono uppercase text-[#DFB13B] font-semibold shrink-0">
-              Role:
-            </span>
-            <select
-              value={activeRole}
-              onChange={(e) => onRoleSwitch(e.target.value as UserRole)}
-              className="bg-transparent font-bold text-[#F7F5F2] focus:outline-none cursor-pointer pr-1 max-w-[110px] md:max-w-[160px] truncate"
-              title="Switch role to test live permission boundaries"
+          {/* Active Role Display / Local Dev Demo Role Switcher */}
+          {canSwitchDemoRoles ? (
+            <div className="hidden sm:flex items-center gap-1.5 bg-[#282A2D] border border-[#3A3D40] rounded-md px-2 py-1 text-xs">
+              <span className="text-[10px] font-mono uppercase text-[#DFB13B] font-semibold shrink-0">
+                Role:
+              </span>
+              <select
+                value={activeRole}
+                disabled={isSwitchingRole}
+                onChange={(e) => onRoleSwitch(e.target.value as UserRole)}
+                className="bg-transparent font-bold text-[#F7F5F2] focus:outline-none cursor-pointer pr-1 max-w-[110px] md:max-w-[160px] truncate disabled:opacity-60"
+                title="Local dev role switcher (verified via /api/auth/demo-login)"
+              >
+                <option value="commercial_director" className="bg-[#1E2022] text-[#F7F5F2]">
+                  Commercial Director
+                </option>
+                <option value="quantity_surveyor" className="bg-[#1E2022] text-[#F7F5F2]">
+                  Quantity Surveyor
+                </option>
+                <option value="site_project_manager" className="bg-[#1E2022] text-[#F7F5F2]">
+                  Site PM
+                </option>
+              </select>
+            </div>
+          ) : authSession.isAuthenticated ? (
+            <div
+              className="hidden sm:flex items-center gap-1.5 bg-[#282A2D] border border-[#3A3D40] rounded-md px-2.5 py-1 text-xs"
+              title={`${authSession.user?.email || "Authenticated user"} — Role switching is managed by workspace sign-in.`}
             >
-              <option value="commercial_director" className="bg-[#1E2022] text-[#F7F5F2]">
-                Commercial Director
-              </option>
-              <option value="quantity_surveyor" className="bg-[#1E2022] text-[#F7F5F2]">
-                Quantity Surveyor
-              </option>
-              <option value="site_project_manager" className="bg-[#1E2022] text-[#F7F5F2]">
-                Site PM
-              </option>
-            </select>
-          </div>
+              <span className="text-[10px] font-mono uppercase text-[#DFB13B] font-semibold shrink-0">
+                Role:
+              </span>
+              <span className="font-bold text-[#F7F5F2] max-w-[150px] truncate">
+                {roleLabels[activeRole]?.short || activeRole}
+              </span>
+              {authSession.user?.email && (
+                <span className="hidden xl:inline text-[10px] font-mono text-[#A09D98] border-l border-[#3A3D40] pl-1.5 max-w-[140px] truncate">
+                  {authSession.user.email}
+                </span>
+              )}
+            </div>
+          ) : !authSession.isLoading ? (
+            <a
+              href="/login"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#DFB13B]/60 bg-[#2A251D] hover:bg-[#383024] text-xs font-mono font-bold text-[#F7F5F2] transition-all"
+            >
+              <LogIn className="w-3.5 h-3.5 text-[#DFB13B]" />
+              <span>Sign In</span>
+            </a>
+          ) : null}
 
           {/* Multi-Currency Selector */}
           <div className="flex items-center gap-1 bg-[#282A2D] border border-[#3A3D40] rounded-md px-1.5 py-1 text-xs font-mono">
@@ -353,15 +408,25 @@ export function NavigationHeader({
                   </button>
 
                   <div className="pt-1 border-t border-[#3A3D40]">
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      disabled={isSigningOut}
-                      className="w-full text-left px-3 py-2 text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 flex items-center gap-2 transition-colors"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>{isSigningOut ? "Signing Out..." : "Sign Out"}</span>
-                    </button>
+                    {authSession.isAuthenticated ? (
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        disabled={isSigningOut}
+                        className="w-full text-left px-3 py-2 text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 flex items-center gap-2 transition-colors"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>{isSigningOut ? "Signing Out..." : "Sign Out"}</span>
+                      </button>
+                    ) : (
+                      <a
+                        href="/login"
+                        className="w-full text-left px-3 py-2 text-[#DFB13B] hover:bg-[#34373B] flex items-center gap-2 transition-colors"
+                      >
+                        <LogIn className="w-3.5 h-3.5" />
+                        <span>Sign In</span>
+                      </a>
+                    )}
                   </div>
                 </div>
 
@@ -371,10 +436,14 @@ export function NavigationHeader({
                   </div>
                 )}
 
-                <div className="px-3 py-1.5 text-[10px] text-[#A09D98] flex items-center justify-between border-t border-[#3A3D40]/60">
+                <div className="px-3 py-1.5 text-[10px] text-[#A09D98] flex items-center justify-between gap-2 border-t border-[#3A3D40]/60">
                   <span>Session:</span>
-                  <span className="font-bold text-amber-400">
-                    {authSession.isDemoAuth ? "Role Session" : "Enterprise SSO"}
+                  <span className="font-bold text-amber-400 truncate">
+                    {authSession.isAuthenticated
+                      ? authSession.isDemoAuth
+                        ? "Demo Role Session"
+                        : authSession.user?.email || "Verified Session"
+                      : "Not Signed In"}
                   </span>
                 </div>
               </div>
@@ -421,35 +490,65 @@ export function NavigationHeader({
 
               {/* Drawer Content */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                {/* Role Switcher in Mobile Drawer */}
+                {/* Role Display / Local Dev Role Switcher in Mobile Drawer */}
                 <div className="space-y-1.5">
                   <label className="text-[10px] text-[#A09D98] uppercase font-bold tracking-wider block">
-                    Active Security Role
+                    {canSwitchDemoRoles ? "Active Security Role" : "Workspace Identity"}
                   </label>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {(
-                      [
-                        { role: "commercial_director", label: "Commercial Director (Admin)" },
-                        { role: "quantity_surveyor", label: "Quantity Surveyor / Estimator" },
-                        { role: "site_project_manager", label: "Site Project Manager" },
-                      ] as const
-                    ).map((r) => (
-                      <button
-                        key={r.role}
-                        type="button"
-                        onClick={() => {
-                          onRoleSwitch(r.role);
-                        }}
-                        className={`w-full text-left px-2.5 py-2 rounded border text-xs font-semibold transition-all ${
-                          activeRole === r.role
-                            ? "bg-[#FCF6E3] text-[#1E2022] border-[#DFB13B] font-bold"
-                            : "bg-[#282A2D] text-[#F7F5F2] border-[#3A3D40] hover:bg-[#34373B]"
-                        }`}
+                  {canSwitchDemoRoles ? (
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {(
+                        [
+                          { role: "commercial_director", label: "Commercial Director (Admin)" },
+                          { role: "quantity_surveyor", label: "Quantity Surveyor / Estimator" },
+                          { role: "site_project_manager", label: "Site Project Manager" },
+                        ] as const
+                      ).map((r) => (
+                        <button
+                          key={r.role}
+                          type="button"
+                          disabled={isSwitchingRole}
+                          onClick={() => {
+                            onRoleSwitch(r.role);
+                          }}
+                          className={`w-full text-left px-2.5 py-2 rounded border text-xs font-semibold transition-all disabled:opacity-60 ${
+                            activeRole === r.role
+                              ? "bg-[#FCF6E3] text-[#1E2022] border-[#DFB13B] font-bold"
+                              : "bg-[#282A2D] text-[#F7F5F2] border-[#3A3D40] hover:bg-[#34373B]"
+                          }`}
+                        >
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : authSession.isAuthenticated ? (
+                    <div className="p-2.5 rounded border border-[#3A3D40] bg-[#282A2D] space-y-1">
+                      <div className="text-xs font-bold text-[#F7F5F2]">
+                        {roleLabels[activeRole]?.full || activeRole}
+                      </div>
+                      {authSession.user?.email && (
+                        <div className="text-[10px] text-[#A09D98] truncate">
+                          {authSession.user.email}
+                        </div>
+                      )}
+                      <div className="text-[10px] text-[#DFB13B]/90 pt-0.5">
+                        Role switching is managed by workspace sign-in.
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-2.5 rounded border border-[#3A3D40] bg-[#282A2D] space-y-2">
+                      <div className="text-[11px] text-[#A09D98]">
+                        Sign in to access workspace roles and contract audits.
+                      </div>
+                      <a
+                        href="/login"
+                        className="w-full py-1.5 px-2.5 rounded bg-[#DFB13B] text-[#1E2022] font-bold flex items-center justify-center gap-1.5"
                       >
-                        {r.label}
-                      </button>
-                    ))}
-                  </div>
+                        <LogIn className="w-3.5 h-3.5" />
+                        <span>Sign In to Workspace</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 {/* Primary Governance Actions */}
@@ -511,15 +610,25 @@ export function NavigationHeader({
                     <span className="font-semibold">Team & Site Access</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    disabled={isSigningOut}
-                    className="w-full text-left px-3 py-2.5 rounded-lg border border-rose-900/60 bg-rose-950/20 hover:bg-rose-950/40 text-rose-400 flex items-center gap-2 transition-colors"
-                  >
-                    <LogOut className="w-4 h-4 text-rose-400" />
-                    <span className="font-semibold">{isSigningOut ? "Signing Out..." : "Sign Out"}</span>
-                  </button>
+                  {authSession.isAuthenticated ? (
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      disabled={isSigningOut}
+                      className="w-full text-left px-3 py-2.5 rounded-lg border border-rose-900/60 bg-rose-950/20 hover:bg-rose-950/40 text-rose-400 flex items-center gap-2 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4 text-rose-400" />
+                      <span className="font-semibold">{isSigningOut ? "Signing Out..." : "Sign Out"}</span>
+                    </button>
+                  ) : (
+                    <a
+                      href="/login"
+                      className="w-full text-left px-3 py-2.5 rounded-lg border border-[#DFB13B]/60 bg-[#2A251D] hover:bg-[#383024] text-[#F7F5F2] flex items-center gap-2 transition-colors"
+                    >
+                      <LogIn className="w-4 h-4 text-[#DFB13B]" />
+                      <span className="font-semibold">Sign In</span>
+                    </a>
+                  )}
                 </div>
 
                 {signOutError && (
@@ -533,7 +642,11 @@ export function NavigationHeader({
                   <div className="flex items-center justify-between">
                     <span>Authentication:</span>
                     <span className="font-bold text-amber-400">
-                      {authSession.isDemoAuth ? "HMAC Role Session" : "Enterprise SSO"}
+                      {authSession.isAuthenticated
+                        ? authSession.isDemoAuth
+                          ? "Demo Role Session"
+                          : "Workspace Session"
+                        : "Not Signed In"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
