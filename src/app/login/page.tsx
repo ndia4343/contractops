@@ -18,6 +18,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
+  const isProductionEnv = process.env.NODE_ENV === "production";
   const [loadingRole, setLoadingRole] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState<boolean>(true);
@@ -48,6 +49,11 @@ export default function LoginPage() {
   }, [router]);
 
   const handleDemoSignIn = async (demoAccountId: string, roleTitle: string) => {
+    if (isProductionEnv) {
+      setAuthError("Role switching is managed by workspace sign-in.");
+      return;
+    }
+
     setLoadingRole(demoAccountId);
     setAuthError(null);
 
@@ -63,9 +69,11 @@ export default function LoginPage() {
 
       if (!res.ok) {
         const errMessage =
-          (data && typeof data.detail === "string" && data.detail) ||
-          (data && typeof data.error === "string" && data.error) ||
-          `Sign-in failed with status ${res.status}. Demo authentication may be disabled in this environment.`;
+          res.status === 403
+            ? "Role switching is managed by workspace sign-in."
+            : (data && typeof data.detail === "string" && data.detail) ||
+              (data && typeof data.error === "string" && data.error) ||
+              "Role switching is managed by workspace sign-in.";
         setAuthError(errMessage);
         setLoadingRole(null);
         return;
@@ -201,74 +209,94 @@ export default function LoginPage() {
           </div>
 
           {/* Active Role-Based Workspace Access */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#09090B] font-mono uppercase tracking-wide">
-                Role-Based Workspace Access
-              </span>
-              <span className="text-[10px] text-stone-500">
-                (Verified RBAC workspace entry)
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Role 1: Commercial Director */}
+          {isProductionEnv ? (
+            <div className="rounded-xl border border-stone-200 bg-white p-4 text-xs text-stone-600 space-y-1.5">
+              <div className="font-bold text-[#09090B] font-mono uppercase tracking-wide flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5 text-stone-500" />
+                <span>Workspace Sign-In Required</span>
+              </div>
+              <p className="leading-relaxed">
+                Demo role sign-in is disabled in production. Workspace access and roles are assigned by your organization&apos;s identity provider.
+              </p>
               <button
                 type="button"
-                disabled={loadingRole !== null}
-                onClick={() => handleDemoSignIn("demo_director", "Commercial Director")}
-                className="text-left p-4 rounded-xl border border-stone-200 bg-white hover:border-[#B45309] hover:shadow-sm transition-all group relative overflow-hidden"
+                onClick={() => router.push("/")}
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#09090B] text-white font-mono text-[11px] font-semibold hover:bg-stone-800 transition-colors"
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[#09090B] text-white flex items-center justify-center text-xs">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#EAB308]" />
-                    </span>
-                    <span className="text-xs font-bold text-[#09090B] font-mono">
-                      Continue as Commercial Director
-                    </span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#B45309] group-hover:translate-x-0.5 transition-all" />
-                </div>
-                <p className="text-[11px] text-stone-500 leading-snug">
-                  Full executive authority: Maker-Checker approval, custom redlines, and brief transmittal dispatch.
-                </p>
-                {loadingRole === "demo_director" && (
-                  <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex items-center justify-center">
-                    <div className="w-4 h-4 border-2 border-stone-300 border-t-[#09090B] rounded-full animate-spin" />
-                  </div>
-                )}
-              </button>
-
-              {/* Role 2: Quantity Surveyor */}
-              <button
-                type="button"
-                disabled={loadingRole !== null}
-                onClick={() => handleDemoSignIn("demo_qs", "Quantity Surveyor")}
-                className="text-left p-4 rounded-xl border border-stone-200 bg-white hover:border-[#B45309] hover:shadow-sm transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-stone-100 text-stone-800 flex items-center justify-center text-xs">
-                      <Users className="w-3.5 h-3.5 text-stone-600" />
-                    </span>
-                    <span className="text-xs font-bold text-[#09090B] font-mono">
-                      Continue as Quantity Surveyor
-                    </span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#B45309] group-hover:translate-x-0.5 transition-all" />
-                </div>
-                <p className="text-[11px] text-stone-500 leading-snug">
-                  Maker auditing: provisions analysis, Schedule of Values billing audit, and director escalation.
-                </p>
-                {loadingRole === "demo_qs" && (
-                  <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex items-center justify-center">
-                    <div className="w-4 h-4 border-2 border-stone-300 border-t-[#09090B] rounded-full animate-spin" />
-                  </div>
-                )}
+                <span>Return to Workspace Preview</span>
+                <ArrowRight className="w-3 h-3" />
               </button>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-[#09090B] font-mono uppercase tracking-wide">
+                  Role-Based Workspace Access
+                </span>
+                <span className="text-[10px] text-stone-500">
+                  (Local development demo roles)
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Role 1: Commercial Director */}
+                <button
+                  type="button"
+                  disabled={loadingRole !== null}
+                  onClick={() => handleDemoSignIn("demo_director", "Commercial Director")}
+                  className="text-left p-4 rounded-xl border border-stone-200 bg-white hover:border-[#B45309] hover:shadow-sm transition-all group relative overflow-hidden"
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-md bg-[#09090B] text-white flex items-center justify-center text-xs">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#EAB308]" />
+                      </span>
+                      <span className="text-xs font-bold text-[#09090B] font-mono">
+                        Continue as Commercial Director
+                      </span>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#B45309] group-hover:translate-x-0.5 transition-all" />
+                  </div>
+                  <p className="text-[11px] text-stone-500 leading-snug">
+                    Full executive authority: Maker-Checker approval, custom redlines, and brief transmittal dispatch.
+                  </p>
+                  {loadingRole === "demo_director" && (
+                    <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex items-center justify-center">
+                      <div className="w-4 h-4 border-2 border-stone-300 border-t-[#09090B] rounded-full animate-spin" />
+                    </div>
+                  )}
+                </button>
+
+                {/* Role 2: Quantity Surveyor */}
+                <button
+                  type="button"
+                  disabled={loadingRole !== null}
+                  onClick={() => handleDemoSignIn("demo_qs", "Quantity Surveyor")}
+                  className="text-left p-4 rounded-xl border border-stone-200 bg-white hover:border-[#B45309] hover:shadow-sm transition-all group relative overflow-hidden"
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-md bg-stone-100 text-stone-800 flex items-center justify-center text-xs">
+                        <Users className="w-3.5 h-3.5 text-stone-600" />
+                      </span>
+                      <span className="text-xs font-bold text-[#09090B] font-mono">
+                        Continue as Quantity Surveyor
+                      </span>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#B45309] group-hover:translate-x-0.5 transition-all" />
+                  </div>
+                  <p className="text-[11px] text-stone-500 leading-snug">
+                    Maker auditing: provisions analysis, Schedule of Values billing audit, and director escalation.
+                  </p>
+                  {loadingRole === "demo_qs" && (
+                    <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex items-center justify-center">
+                      <div className="w-4 h-4 border-2 border-stone-300 border-t-[#09090B] rounded-full animate-spin" />
+                    </div>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer info */}
