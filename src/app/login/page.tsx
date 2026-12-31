@@ -2,18 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { SignIn } from "@clerk/nextjs";
 import { ClauseGuardLogo } from "@/components/ClauseGuardLogo";
 import {
   ShieldCheck,
-  Lock,
   Building2,
   ArrowRight,
   AlertCircle,
   FileText,
-  Layers,
-  Sparkles,
   Users,
-  CheckCircle2,
 } from "lucide-react";
 
 export default function LoginPage() {
@@ -104,21 +101,16 @@ export default function LoginPage() {
       <div className="flex-1 flex flex-col justify-between px-6 py-10 sm:px-12 lg:px-16 xl:px-24">
         <div>
           {/* Logo & Product Name */}
-          <div className="flex items-center gap-2.5 mb-10">
-            <ClauseGuardLogo className="w-8 h-8 text-[#09090B]" />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-base tracking-tight text-[#09090B] font-mono">
-                  CONTRACTOPS
-                </span>
-                <span className="text-[9px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-stone-200/80 text-stone-700">
-                  ENTERPRISE
-                </span>
-              </div>
-              <p className="text-[10px] text-stone-500 tracking-wide font-sans">
-                Commercial Construction Governance
-              </p>
+          <div className="flex flex-col items-start gap-1.5 mb-10">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <ClauseGuardLogo size="md" variant="light" showSubtitle={false} />
+              <span className="text-[9px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-stone-200/80 text-stone-700 font-mono">
+                ENTERPRISE
+              </span>
             </div>
+            <p className="text-[11px] text-stone-500 tracking-wide font-sans">
+              Commercial Construction Governance
+            </p>
           </div>
 
           {/* Headline */}
@@ -145,85 +137,43 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* Disabled Email/Password & SSO Block */}
-          <div className="relative rounded-xl border border-stone-200 bg-white p-5 shadow-xs mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-semibold text-stone-800 font-mono uppercase tracking-wide">
-                Single Sign-On & Directory Login
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-stone-100 text-stone-600 border border-stone-200">
-                <Lock className="w-2.5 h-2.5 text-stone-400" />
-                <span>Unavailable — Enterprise SSO & Password Auth Coming Soon</span>
-              </span>
-            </div>
-
-            <div className="space-y-3 opacity-60 pointer-events-none select-none">
-              <div>
-                <label className="block text-[11px] font-medium text-stone-600 mb-1">
-                  Corporate Email
-                </label>
-                <input
-                  type="email"
-                  disabled
-                  placeholder="commercial.director@contractor.com"
-                  className="w-full text-xs px-3 py-2 rounded-md border border-stone-300 bg-stone-50 text-stone-400 cursor-not-allowed"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-stone-600 mb-1">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  disabled
-                  placeholder="••••••••••••"
-                  className="w-full text-xs px-3 py-2 rounded-md border border-stone-300 bg-stone-50 text-stone-400 cursor-not-allowed"
-                />
-              </div>
-              <button
-                type="button"
-                disabled
-                className="w-full py-2 px-3 text-xs font-semibold rounded-md bg-stone-300 text-stone-500 cursor-not-allowed"
-              >
-                Sign In with Corporate Credentials
-              </button>
-            </div>
-
-            {/* SSO Providers */}
-            <div className="mt-4 pt-3 border-t border-stone-100 grid grid-cols-2 gap-2 opacity-60 pointer-events-none select-none">
-              <button
-                type="button"
-                disabled
-                className="flex items-center justify-center gap-2 py-1.5 px-3 rounded border border-stone-200 bg-stone-50 text-[11px] font-medium text-stone-500 cursor-not-allowed"
-              >
-                <span>Microsoft Azure AD</span>
-              </button>
-              <button
-                type="button"
-                disabled
-                className="flex items-center justify-center gap-2 py-1.5 px-3 rounded border border-stone-200 bg-stone-50 text-[11px] font-medium text-stone-500 cursor-not-allowed"
-              >
-                <span>Google Workspace SSO</span>
-              </button>
-            </div>
+          {/* Clerk Authentication */}
+          <div className="mb-8">
+            <SignIn
+              routing="hash"
+              forceRedirectUrl="/"
+              appearance={{
+                elements: {
+                  rootBox: "w-full",
+                  cardBox: "w-full shadow-xs border border-stone-200 rounded-xl",
+                  card: "w-full bg-white shadow-none rounded-xl p-5",
+                  headerTitle: "text-base font-bold text-[#09090B]",
+                  headerSubtitle: "text-xs text-stone-500",
+                  socialButtonsBlockButton:
+                    "border border-stone-200 bg-white hover:bg-stone-50 text-[#09090B] text-xs font-medium rounded-md",
+                  formFieldLabel: "text-[11px] font-medium text-stone-700",
+                  formFieldInput:
+                    "text-xs px-3 py-2 rounded-md border border-stone-300 bg-white text-[#09090B] focus:border-[#09090B]",
+                  formButtonPrimary:
+                    "bg-[#09090B] hover:bg-stone-800 text-white text-xs font-semibold rounded-md py-2 shadow-none",
+                  footerActionLink: "text-[#B45309] hover:text-[#92400E] font-semibold",
+                },
+              }}
+            />
           </div>
 
           {/* Active Role-Based Workspace Access */}
           {isProductionEnv ? (
-            <div className="rounded-xl border border-stone-200 bg-white p-4 text-xs text-stone-600 space-y-1.5">
-              <div className="font-bold text-[#09090B] font-mono uppercase tracking-wide flex items-center gap-2">
-                <Lock className="w-3.5 h-3.5 text-stone-500" />
-                <span>Workspace Sign-In Required</span>
-              </div>
+            <div className="rounded-xl border border-stone-200 bg-white p-4 text-xs text-stone-600 flex items-center justify-between gap-3">
               <p className="leading-relaxed">
-                Demo role sign-in is disabled in production. Workspace access and roles are assigned by your organization&apos;s identity provider.
+                Workspace access and roles are assigned by your organization&apos;s identity provider.
               </p>
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#09090B] text-white font-mono text-[11px] font-semibold hover:bg-stone-800 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#09090B] text-white font-mono text-[11px] font-semibold hover:bg-stone-800 transition-colors shrink-0"
               >
-                <span>Return to Workspace Preview</span>
+                <span>Workspace Preview</span>
                 <ArrowRight className="w-3 h-3" />
               </button>
             </div>
