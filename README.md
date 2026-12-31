@@ -2,7 +2,7 @@
 
 **Agentic RAG & Commercial Governance-as-a-Service (GaaS) Platform** for **Commercial Construction, Builders, Interior Designers, and Real Estate Developers & Agencies**.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/ndia4343/clauseguard)
+**Live Workspace:** [https://contractops-tech.vercel.app](https://contractops-tech.vercel.app) · **By [Zavian Labs](https://www.zavianlabs.com)**
 
 ---
 
@@ -66,17 +66,17 @@ flowchart TD
         NextApp --> Mod3["Director Sign-Off & Commercial Transmittal"]
     end
 
-    NextApp -->|Route: /api/*| FastAPI
+    NextApp -->|"Route: /api/*"| FastAPI
 
     subgraph VercelPython["Python FastAPI Serverless (/api/index.py via vercel.json)"]
         FastAPI["FastAPI Engine (api/index.py)"]
-        FastAPI -->|POST /api/margin-check| DuckDB["DuckDB Engine (/tmp Ephemeral)"]
+        FastAPI -->|"POST /api/margin-check"| DuckDB["DuckDB Engine (/tmp Ephemeral)"]
         DuckDB --> Rates["Baseline Rate Card & SOV Rules"]
-        FastAPI -->|POST /api/audit-contract| Pipeline["Agentic RAG Audit Pipeline"]
+        FastAPI -->|"POST /api/audit-contract"| Pipeline["Agentic RAG Audit Pipeline"]
         Pipeline --> Extract["pypdf Text Extraction"]
         Extract --> FAISS["FAISS-CPU Vector Indexer"]
         FAISS --> Gemini["Google Gemini API (Structured Extraction)"]
-        FastAPI -->|POST /api/send-brief| Resend["Resend API Dispatcher"]
+        FastAPI -->|"POST /api/send-brief"| Resend["Resend API Dispatcher"]
     end
 ```
 
@@ -89,7 +89,7 @@ All endpoints run on the same domain under `/api/*` configured via `vercel.json`
    - Extracts document text (`pypdf`), indexes clauses in `faiss-cpu` (`IndexFlatIP`), evaluates clauses against Playbook thresholds, and returns structured risk findings, financial exposure, and inline redline diffs.
 2. **`POST /api/margin-check`**
    - Accepts tender unit rates or AIA G702/G703 Schedule of Values line items.
-   - Runs SQL validation against ephemeral **DuckDB** (`/tmp/clauseguard_rates.duckdb`) to compute unit-rate variance, line-item overbilling, retainage math, and net certified payment.
+   - Runs SQL validation against ephemeral **DuckDB** (`/tmp/contractops_rates.duckdb`) to compute unit-rate variance, line-item overbilling, retainage math, and net certified payment.
 3. **`POST /api/send-brief`**
    - Formats and dispatches the Commercial Rider and qualification notice via **Resend API** (`resend.Emails.send`), returning a structured preview payload if `RESEND_API_KEY` is not configured in local development.
 
@@ -115,8 +115,8 @@ All endpoints run on the same domain under `/api/*` configured via `vercel.json`
 
 ### 2. Clone and Install
 ```bash
-git clone https://github.com/ndia4343/clauseguard.git
-cd clauseguard
+git clone https://github.com/ndia4343/contractops.git
+cd contractops
 
 # Install Next.js frontend dependencies
 pnpm install
@@ -136,7 +136,7 @@ Configure your keys:
 GEMINI_API_KEY=AIzaSy...
 RESEND_API_KEY=re_...
 RESEND_FROM_EMAIL=ContractOps Alerts <onboarding@resend.dev>
-DUCKDB_PATH=/tmp/clauseguard_rates.duckdb
+DUCKDB_PATH=/tmp/contractops_rates.duckdb
 ```
 
 ### 4. Running Locally
@@ -156,7 +156,7 @@ Open `http://localhost:3000` in your browser. Next.js proxies `/api/*` requests 
 
 ## Vercel Deployment
 
-1. Push your repository to GitHub (`ndia4343/clauseguard`).
+1. Push your repository to GitHub (`ndia4343/contractops`).
 2. In the [Vercel Dashboard](https://vercel.com/new), import the repository.
 3. Add the **Environment Variables** in project settings:
    - `GEMINI_API_KEY`: Your Google AI Studio Gemini API key.
@@ -168,4 +168,4 @@ Open `http://localhost:3000` in your browser. Next.js proxies `/api/*` requests 
 
 ## License
 
-Commercial Enterprise License. Built for commercial construction builders, interior design studios, and real estate developers & agencies.
+Commercial Enterprise License — [Zavian Labs](https://www.zavianlabs.com). Built for commercial construction builders, interior design studios, and real estate developers & agencies.
